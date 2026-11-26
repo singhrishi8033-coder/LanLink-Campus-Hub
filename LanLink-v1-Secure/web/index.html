@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="manifest" href="/manifest.json">
+  <title>LanLink v1.1 — Campus Offline Social Hub</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/themes.js"></script>
+</head>
+<body>
+  <!-- AUTH GATE -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="brand-ring">LL</div>
+      <div class="auth-badge">OFFLINE CAMPUS LAN · v1.1</div>
+      <h1 id="authHubTitle">LanLink</h1>
+      <p class="muted" id="authSubtitle">Sign in with your campus roll number</p>
+
+      <div class="auth-switch">
+        <button class="auth-tab active" id="showLoginBtn" type="button">Sign In</button>
+        <button class="auth-tab" id="showRegisterBtn" type="button">Register</button>
+      </div>
+
+      <form id="authForm">
+        <label>Roll Number / Student ID
+          <input id="rollInput" type="text" placeholder="e.g., 2025CSE01 or ADMIN01" required autocomplete="username">
+        </label>
+        <label id="nameField" style="display:none;">Display Name
+          <input id="nameInput" type="text" placeholder="e.g., Rishi Singh" autocomplete="name">
+        </label>
+        <label>Password (min 8 chars)
+          <input id="passInput" type="password" placeholder="Enter password" required autocomplete="current-password">
+        </label>
+        <label id="inviteField" style="display:none;">Invite Code
+          <input id="inviteInput" type="text" placeholder="Ask your hub admin" autocomplete="off">
+        </label>
+        <label id="otpField" style="display:none;">Authenticator Code (2FA)
+          <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">
+        </label>
+        <div class="err-msg" id="authError"></div>
+        <button type="submit" class="btn-grad full" id="authSubmitBtn">Sign In</button>
+      </form>
+      <p class="tiny-hint">Salted PBKDF2-HMAC-SHA256 · Optional 2FA · Zero Cloud</p>
+    </div>
+  </div>
+
+  <!-- MAIN SOCIAL APP -->
+  <div class="app-shell" id="appShell" style="display:none;">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-orb">LL</div>
+        <div>
+          <strong id="hubTitle">LanLink</strong>
+          <div class="sub"><span class="live-dot"></span> <span id="hubEndpoint">Offline LAN Connected</span></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-ghost" id="themeBtn" type="button">Theme</button>
+        <button class="btn-ghost" id="settingsBtn" type="button">Security</button>
+        <button class="btn-qr" id="openQrBtn" type="button">QR Share</button>
+        <span class="user-pill" id="userBadge">User</span>
+        <button class="btn-ghost" id="logoutBtn" type="button">Exit</button>
+      </div>
+    </header>
+
+    <!-- STORIES / QUICK ROOMS STRIP -->
+    <section class="stories-strip" id="storiesStrip">
+      <button class="story-item new-story" id="newRoomBtn" type="button">
+        <div class="story-ring plus-ring">+</div>
+        <span>New Room</span>
+      </button>
+      <div id="roomStories" class="story-list"></div>
+    </section>
+
+    <!-- DESKTOP TABS -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="chat">Chats <span class="badge" id="chatBadge" style="display:none;"></span></button>
+      <button class="nav-tab" data-tab="polls">Polls</button>
+      <button class="nav-tab" data-tab="notices">Campus Pulse</button>
+      <button class="nav-tab" data-tab="files">Media &amp; Files</button>
+      <button class="nav-tab" data-tab="admin" id="adminTabBtn" style="display:none;">Security &amp; Audit</button>
+    </nav>
+
+    <!-- CHAT VIEW -->
+    <section class="view active" id="view-chat">
+      <div class="chat-card">
+        <div class="chat-header">
+          <div class="chat-room-info">
+            <div class="room-avatar" id="roomAvatar">#</div>
+            <div>
+              <strong id="activeRoomTitle">#general</strong>
+              <div class="muted" id="chatCount">0 messages · Live LAN Sync</div>
+            </div>
+          </div>
+          <div class="chat-tools">
+            <input id="searchInput" type="search" placeholder="Search room..." class="search-pill">
+            <button class="btn-mini" id="bgPickerBtn" type="button">🎨 Wallpaper</button>
+          </div>
+        </div>
+
+        <!-- COLLAPSIBLE CHAT WALLPAPER PICKER -->
+        <div id="bgPickerBar" class="bg-picker-bar" style="display:none;">
+          <button class="bg-swatch" data-bg="auto" type="button">✨ Room Vibe</button>
+          <button class="bg-swatch" data-bg="aurora" type="button">🌌 Aurora</button>
+          <button class="bg-swatch" data-bg="cyber" type="button">🛡️ Cyber Grid</button>
+          <button class="bg-swatch" data-bg="sunset" type="button">🌅 Sunset</button>
+          <button class="bg-swatch" data-bg="ocean" type="button">🌊 Ocean</button>
+          <button class="bg-swatch" data-bg="midnight" type="button">🌑 Midnight</button>
+          <button class="bg-swatch" data-bg="paper" type="button">📄 Soft Light</button>
+        </div>
+
+        <div id="chatFeed" class="chat-feed bg-room-general"></div>
+
+        <div id="replyBar" class="reply-bar" style="display:none;">
+          <span id="replyText">Replying...</span>
+          <button type="button" id="cancelReplyBtn">&times;</button>
+        </div>
+
+        <form id="chatForm" class="composer">
+          <select id="ttlSelect" title="Disappearing timer" class="ttl-select">
+            <option value="0">Stay</option>
+            <option value="60">1m</option>
+            <option value="3600">1h</option>
+            <option value="86400">24h</option>
+          </select>
+          <input id="chatInput" type="text" placeholder="Message #general... (@name to mention)" autocomplete="off" required maxlength="1000">
+          <button type="submit" class="btn-grad send-btn">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- POLLS VIEW -->
+    <section class="view" id="view-polls">
+      <div class="two-col">
+        <form id="pollForm" class="glass-card">
+          <h3>📊 New Poll / RSVP</h3>
+          <p class="muted" id="pollRoomHint" style="margin-bottom:12px;">Posts in the current room.</p>
+          <label>Question <input id="pollQuestion" required maxlength="140" placeholder="Who is coming to the hackathon?"></label>
+          <label>Options (one per line, 2-6)
+            <textarea id="pollOptions" rows="4" required placeholder="Option A&#10;Option B"></textarea>
+          </label>
+          <button type="submit" class="btn-grad full">Create Poll</button>
+          <button type="button" class="btn-mini full" id="quickRsvpBtn" style="margin-top:10px;">⚡ Quick RSVP (Yes / No / Maybe)</button>
+          <div class="err-msg" id="pollError" style="margin-top:8px;"></div>
+        </form>
+        <div class="glass-card">
+          <h3 id="pollListTitle">Polls</h3>
+          <div id="pollList" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTICES VIEW (CAMPUS PULSE) -->
+    <section class="view" id="view-notices">
+      <div class="two-col">
+        <form id="noticeForm" class="glass-card notice-hero-card">
+          <h3>⚡ Broadcast Campus Pulse</h3>
+          <p class="muted" style="margin-bottom:12px;">Pin exam schedules, hostel updates, or hackathon alerts for everyone on Wi-Fi.</p>
+          <label>Headline <input id="noticeTitle" required maxlength="80" placeholder="Lab update, Hackathon, Hostel alert"></label>
+          <label>Priority
+            <select id="noticePriority">
+              <option value="NORMAL">Normal</option>
+              <option value="IMPORTANT">Important</option>
+              <option value="URGENT">Urgent (Pinned if Mod/Admin)</option>
+            </select>
+          </label>
+          <label>Message <textarea id="noticeContent" rows="4" required placeholder="Write announcement..."></textarea></label>
+          <button type="submit" class="btn-grad full">Publish Pulse</button>
+        </form>
+        <div class="glass-card notice-board-bg">
+          <h3>📌 Live Campus Noticeboard</h3>
+          <div id="noticeList" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILES VIEW -->
+    <section class="view" id="view-files">
+      <div class="upload-box" id="dropZone">
+        <div>
+          <h3>Drop Media &amp; Study Files</h3>
+          <p class="muted">AES-256-GCM Encrypted at Rest · Magic-Byte Verified · Max 1 GB · Drag &amp; drop supported</p>
+        </div>
+        <div>
+          <select id="fileTtl" title="Keep file for" class="ttl-select">
+            <option value="1">Keep 1h</option>
+            <option value="24">Keep 24h</option>
+            <option value="168" selected>Keep 7d</option>
+          </select>
+          <input type="file" id="fileInput" multiple hidden>
+          <button class="btn-grad" id="chooseFileBtn" type="button">+ Share File</button>
+        </div>
+      </div>
+      <div id="uploadStatus" class="status-line"></div>
+      <div class="progress" id="uploadProgress" style="display:none;"><div id="uploadBar"></div></div>
+      <div id="fileList" class="file-grid"></div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section class="view" id="view-admin">
+      <div id="integrityBanner" class="integrity-banner">Checking audit integrity…</div>
+      <div class="stats-row" id="statsRow"></div>
+      <div class="two-col admin-cols">
+        <div class="glass-card">
+          <h3>Registered Members (RBAC)</h3>
+          <div id="userList" class="stack"></div>
+        </div>
+        <div class="glass-card">
+          <h3>Active Sessions</h3>
+          <div id="sessionList" class="stack"></div>
+          <h3 style="margin-top:18px;">Locked Accounts</h3>
+          <div id="lockedList" class="stack"></div>
+          <h3 style="margin-top:18px;">Failed Logins by IP (15 min)</h3>
+          <div id="failedList" class="stack"></div>
+        </div>
+      </div>
+      <div class="glass-card" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3>Tamper-Evident Audit Log</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="auditFilter" type="search" placeholder="Filter (user, IP, action)..." class="search-pill">
+            <button class="btn-mini" id="auditCsvBtn" type="button">Export CSV</button>
+            <button class="btn-mini" id="verifyAuditBtn" type="button">Re-verify chain</button>
+          </div>
+        </div>
+        <pre id="auditBox" class="audit-log">Loading...</pre>
+      </div>
+    </section>
+
+    <!-- MOBILE BOTTOM BAR -->
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-tab="chat">Chats</button>
+      <button class="bnav-btn" data-tab="polls">Polls</button>
+      <button class="bnav-btn" data-tab="notices">Pulse</button>
+      <button class="bnav-btn" data-tab="files">Files</button>
+      <button class="bnav-btn" data-tab="admin" id="adminBnavBtn" style="display:none;">Security</button>
+    </nav>
+  </div>
+
+  <!-- QR MODAL -->
+  <div class="modal-bg" id="qrModal" style="display:none;">
+    <div class="modal-card">
+      <div class="brand-ring small">QR</div>
+      <h3>Scan to Join LanLink</h3>
+      <p class="muted">Connect to the same Wi-Fi/hotspot &amp; scan:</p>
+      <div class="qr-frame"><canvas id="qrCanvas" width="240" height="240"></canvas></div>
+      <div class="qr-url" id="qrUrlText"></div>
+      <button class="btn-grad full" id="closeQrBtn" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div class="modal-bg" id="imgModal" style="display:none;">
+    <div class="modal-card" style="max-width:680px;">
+      <img id="imgPreviewFull" style="max-width:100%;max-height:70vh;border-radius:12px;" alt="Preview">
+      <button class="btn-grad full" id="closeImgBtn" type="button" style="margin-top:12px;">Close</button>
+    </div>
+  </div>
+
+  <!-- FORCED / VOLUNTARY PASSWORD CHANGE -->
+  <div class="modal-bg" id="pwModal" style="display:none;">
+    <form class="modal-card" id="pwForm">
+      <h3 id="pwTitle">Change Password</h3>
+      <p class="muted" id="pwHint" style="margin-bottom:12px;">Choose a new password (min 8 characters).</p>
+      <label>Current password <input id="pwOld" type="password" required autocomplete="current-password"></label>
+      <label>New password <input id="pwNew" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Repeat new password <input id="pwNew2" type="password" required minlength="8" autocomplete="new-password"></label>
+      <div class="err-msg" id="pwError"></div>
+      <button type="submit" class="btn-grad full">Update Password</button>
+      <button type="button" class="btn-ghost full" id="pwCancel" style="margin-top:8px;">Cancel</button>
+    </form>
+  </div>
+
+  <!-- SECURITY SETTINGS (2FA) -->
+  <div class="modal-bg" id="settingsModal" style="display:none;">
+    <div class="modal-card" style="max-width:380px;">
+      <h3>Account Security</h3>
+      <p class="muted" id="totpState" style="margin:8px 0 12px;"></p>
+      <div id="totpSetupBox" style="display:none;">
+        <div class="qr-frame"><canvas id="totpCanvas" width="220" height="220"></canvas></div>
+        <div class="qr-url" id="totpSecret"></div>
+        <label>Code from your authenticator app <input id="totpCode" inputmode="numeric" maxlength="6" placeholder="123456"></label>
+        <button class="btn-grad full" id="totpEnableBtn" type="button">Confirm &amp; Enable 2FA</button>
+      </div>
+      <div id="totpDisableBox" style="display:none;">
+        <label>Password <input id="totpDisPass" type="password" autocomplete="current-password"></label>
+        <label>Current 2FA code <input id="totpDisCode" inputmode="numeric" maxlength="6"></label>
+        <button class="btn-mini full" id="totpDisableBtn" type="button" style="color:#fca5a5;">Disable 2FA</button>
+      </div>
+      <button class="btn-grad full" id="totpStartBtn" type="button" style="display:none;">Set up 2FA</button>
+      <div class="err-msg" id="settingsError" style="margin-top:8px;"></div>
+      <button class="btn-mini full" id="changePwBtn" type="button" style="margin-bottom:8px;">Change password</button>
+      <button class="btn-ghost full" id="closeSettingsBtn" type="button">Close</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="themeModal" style="display:none;">
+    <div class="modal-card" style="max-width:460px;">
+      <h3>Themes</h3>
+      <p class="muted" style="margin-top:6px;">Pick a look. It is saved on this device only.</p>
+      <div class="theme-grid" id="themeGrid"></div>
+      <div class="theme-msg" id="themeMsg" role="status"></div>
+      <input type="file" id="themeFile" accept=".json,application/json" hidden>
+      <button class="btn-grad full" id="themeUploadBtn" type="button" style="margin-bottom:8px;">Upload your own theme (.json)</button>
+      <button class="btn-mini full" id="themeTemplateBtn" type="button" style="margin-bottom:8px;">Download theme template</button>
+      <p class="theme-help">Edit the template's colours (any #hex or rgba value) and upload it. Only colours are allowed; files with anything else are rejected, and text must stay readable against the background.</p>
+      <button class="btn-ghost full" id="closeThemeBtn" type="button" style="margin-top:10px;">Close</button>
+    </div>
+  </div>
+
+  <script src="/qr.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

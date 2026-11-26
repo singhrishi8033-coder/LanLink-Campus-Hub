@@ -1,0 +1,20 @@
+# Java build & runtime artifacts
+out/
+*.class
+*.jar
+!LanLink-v1.2.2.apk
+
+# LanLink runtime data & cryptographic keys (never commit!)
+data/
+keys/
+*.cer
+*.jks
+*.p12
+*.log
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
